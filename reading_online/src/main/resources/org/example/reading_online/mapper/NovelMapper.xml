@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.reading_online.mapper.NovelMapper">
+
+    <!-- 定义联表查询的 ResultMap -->
+    <resultMap id="novelDetailDTOMap" type="org.example.reading_online.model.pojo.Novel">
+        <!-- 映射 Novel 表字段 -->
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="author_id" property="authorId"/>
+        <result column="category_id" property="categoryId" jdbcType="VARCHAR"/>
+        <result column="cover_image" property="coverImage"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="status" property="status"/>
+        <result column="word_count" property="wordCount"/>
+        <result column="recommend" property="recommend"/>
+        <!-- 映射关联的 Author 表字段 -->
+        <association property="author" javaType="org.example.reading_online.model.pojo.Author">
+            <id column="author_id" property="id"/>
+            <result column="author_name" property="name"/> <!-- 映射到Author对象的name属性 -->
+        </association>
+    </resultMap>
+
+
+    <!-- 动态 SQL 查询（通过 MPJLambdaWrapper 生成） -->
+    <select id="selectJoinPage" resultMap="novelDetailDTOMap">
+        SELECT
+        n.id,
+        n.title,
+        n.author_id,
+        n.category_id,
+        n.cover_image,
+        n.description,
+        n.status,
+        n.word_count,
+        n.recommend,
+        a.id AS author_table_id,
+        a.name AS author_name
+        FROM novel n
+        LEFT JOIN author a ON n.author_id = a.id
+        ${ew.customSqlSegment}
+    </select>
+
+    <!-- 统计总数（与分页查询条件一致） -->
+    <select id="selectJoinCount" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM novel n
+                 LEFT JOIN author a ON n.author_id = a.id
+            ${ew.customSqlSegment}
+    </select>
+
+    <select id="selectBooksByIds" resultType="org.example.reading_online.model.pojo.Novel">
+        SELECT * FROM novel
+        <where>
+            <if test="bookIds != null and !bookIds.isEmpty()">
+                AND id IN
+                <foreach item="id" collection="bookIds" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+</mapper>

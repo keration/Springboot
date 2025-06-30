@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.reading_online.mapper.UserMapper">
+
+    <!-- 用户实体映射 -->
+    <resultMap id="UserResultMap" type="org.example.reading_online.model.pojo.User">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="nickname" property="nickname"/>
+        <result column="avatar_url" property="avatarUrl"/>
+        <result column="email" property="email"/>
+        <result column="score" property="score"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="role" property="roleCode"/> <!-- 假设实体类用roleCode存储原始值 -->
+        <result column="account_non_expired" property="accountNonExpired"/>
+        <result column="account_non_locked" property="accountNonLocked" jdbcType="BOOLEAN"/>
+        <result column="credentials_non_expired" property="credentialsNonExpired"/>
+        <result column="enabled" property="enabled"/>
+    </resultMap>
+
+    <!-- 评论用户信息VO映射 -->
+    <resultMap id="UserInfoResultMap" type="org.example.reading_online.model.vo.CommentVO$UserInfo">
+        <id column="userId" property="userId"/>
+        <result column="nickname" property="nickname"/>
+        <result column="avatar" property="avatar"/>
+        <result column="levelBadge" property="levelBadge"/>
+    </resultMap>
+
+
+    <!-- 用户名存在性检查 -->
+    <select id="countByUsername" resultType="int">
+        SELECT COUNT(*)
+        FROM user
+        WHERE username = #{username}
+    </select>
+
+    <!-- 根据用户名查询用户 -->
+    <select id="findByUsername" resultMap="UserResultMap">
+        SELECT
+            id, username, password, nickname, avatar_url, email, score,
+            role, account_non_expired, account_non_locked,
+            credentials_non_expired, enabled, create_time, update_time
+        FROM user
+        WHERE username = #{username}
+        LIMIT 1
+    </select>
+
+    <!-- ID查询用户（增强版） -->
+    <select id="selectById" resultMap="UserResultMap">
+        SELECT *
+        FROM user
+        WHERE id = #{id}
+
+    </select>
+
+    <!-- 获取评论用户信息 -->
+    <select id="selectUserInfo" resultMap="UserInfoResultMap">
+        SELECT
+            id AS userId,
+            nickname,
+            avatar_url AS avatar,
+            score AS levelBadge
+        FROM user
+        WHERE id = #{userId}
+
+    </select>
+
+</mapper>

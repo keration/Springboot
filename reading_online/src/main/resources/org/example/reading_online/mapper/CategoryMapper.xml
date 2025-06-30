@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.reading_online.mapper.CategoryMapper">
+
+    <!-- 通用字段映射（根据实际表结构调整） -->
+    <resultMap id="BaseResultMap" type="org.example.reading_online.model.pojo.Category">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 根据ID查询有效分类 -->
+    <select id="findActiveById" resultMap="BaseResultMap">
+        SELECT * FROM category
+        WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <!-- 根据名称查询有效分类 -->
+    <select id="findByName" resultMap="BaseResultMap">
+        SELECT * FROM category
+        WHERE name = #{name} AND is_deleted = 0
+    </select>
+
+    <!-- 检查名称唯一性（排除指定ID） -->
+    <select id="existsByNameExcludingId" resultType="boolean">
+        SELECT COUNT(*) FROM category
+        WHERE name = #{name}
+        AND is_deleted = 0
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <!-- 获取所有有效分类（带排序） -->
+    <select id="findActiveCategories" resultMap="BaseResultMap">
+        SELECT * FROM category
+        WHERE is_deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 分页查询有效分类 -->
+    <select id="pageActiveCategories" resultMap="BaseResultMap">
+        SELECT * FROM category
+        WHERE is_deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+
+
+</mapper>

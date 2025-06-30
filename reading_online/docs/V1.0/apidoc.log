@@ -1,0 +1,54 @@
+4月 10, 2025 4:22:29 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find java src paths:  [src/main/java/org/example/reading_online/controller]
+4月 10, 2025 4:22:29 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: project type not set, try to figure out...
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start find controllers in path : src/main/java/org/example/reading_online/controller
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find controller file : AuthController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find controller file : BookshelfController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find controller file : CategoryController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find controller file : CommentController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find controller file : CommentLikeController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find controller file : NovelChapterController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find controller file : NovelController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find controller file : ReadingHistoryController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find controller file : TagController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: find controller file : UserController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start to parse controller file : AuthController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start to parse controller file : BookshelfController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start to parse controller file : CategoryController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start to parse controller file : CommentController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start to parse controller file : CommentLikeController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start to parse controller file : NovelChapterController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start to parse controller file : NovelController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start to parse controller file : ReadingHistoryController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start to parse controller file : TagController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: start to parse controller file : UserController.java
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: generate api docs start...
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: generate index start !!!
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: generate index done !!!
+4月 10, 2025 4:22:30 下午 io.github.yedaxia.apidocs.LogUtils info
+信息: info: generate api docs done !!!

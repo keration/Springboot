@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.reading_online.mapper.ReadingHistoryMapper">
+
+    <!-- 基础字段映射 -->
+    <resultMap id="BaseResultMap" type="org.example.reading_online.model.pojo.ReadingHistory">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="novel_id" property="novelId"/>
+        <result column="chapter_id" property="chapterId"/>
+        <result column="progress" property="progress"/>
+        <result column="last_position" property="lastPosition"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 插入或更新阅读记录 -->
+    <insert id="insertOrUpdateByDuplicateKey" parameterType="org.example.reading_online.model.pojo.ReadingHistory">
+        INSERT INTO reading_history
+            (user_id, novel_id, chapter_id, progress, last_position, update_time)
+        VALUES
+            (#{userId}, #{novelId}, #{chapterId}, #{progress}, #{lastPosition}, #{updateTime})
+        ON DUPLICATE KEY UPDATE
+                             progress = VALUES(progress),
+                             last_position = VALUES(last_position),
+                             update_time = VALUES(update_time)
+    </insert>
+
+</mapper>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.reading_online.mapper.CommentMapper">
+
+    <!-- 基础字段映射 -->
+    <resultMap id="BaseResultMap" type="Comment">
+        <id column="id" property="id"/>
+        <result column="content" property="content"/>
+        <result column="novel_id" property="novelId"/>
+        <result column="chapter_id" property="chapterId"/>
+        <result column="user_id" property="userId"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 自动分页（无需手动编写LIMIT） -->
+    <select id="selectCommentPage" resultMap="BaseResultMap">
+        SELECT *
+        FROM comment
+        WHERE novel_id = #{novelId}
+          AND chapter_id = #{chapterId}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 关联查询优化版（解决N+1问题） -->
+    <select id="selectCommentWithUser" resultType="org.example.reading_online.model.dto.comment.response.CommentDTO">
+        SELECT
+            c.content,
+            u.nickname,
+            u.avatar,
+            c.create_time
+        FROM comment c
+                 LEFT JOIN user u ON c.user_id = u.id
+        WHERE c.novel_id = #{novelId}
+          AND c.chapter_id = #{chapterId}
+    </select>
+</mapper>

@@ -1,0 +1,62 @@
+server:
+  port: 8080
+  tomcat:
+    max-swallow-size: 200MB  # 必须大于max-request-size
+  web:
+    resources:
+      add-mappings: true  # 建议保持默认值，false会导致静态资源404
+
+spring:
+  application:
+    name: novel-platform
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 200MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/reading_online?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&useUnicode=true&clobAsString=true
+    username: root
+    password: 123456
+    hikari:
+      pool-name: NovelHikariCP
+      connection-timeout: 30000
+      maximum-pool-size: 20
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+
+# MyBatis-Plus配置
+mybatis-plus:
+  mapper-locations: classpath:org/example/reading_online/mapper/*.xml
+  type-aliases-package: org.example.reading_online.model.pojo
+  type-handlers-package: com.example.reading_online.handler
+  global-config:
+    db-config:
+      id-type: auto
+      table-prefix: tb_
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    cache-enabled: false
+    default-enum-type-handler: com.baomidou.mybatisplus.core.handlers.MybatisEnumTypeHandler
+    type-enums-package: org.example.reading_online.model.pojo
+
+# JWT配置（关键修正点）
+jwt:
+  secret: 'LCAYjrS0TgwpVsMi3XjM4j5bifkOac+LjCtC5AHOiQg=LCAYjrS0TgwpVsMi3XjM4j5bifkOac+LjCtC5AHOiQg='  # 使用单引号包裹特殊字符
+  expiration: 86400000
+
+# 日志配置
+logging:
+  level:
+    root: info
+    com.novel。platform: debug
+    org.example.reading_online.model.pojo: trace
+    org.springframework.web: debug
+    org.springframework.context: debug
+    org.springframework.jdbc: debug
+    com.baomidou.mybatisplus: trace
+    org.example.reading_online.mapper: DEBUG

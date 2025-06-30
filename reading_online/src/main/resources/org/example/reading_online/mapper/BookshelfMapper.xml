@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.reading_online.mapper.BookshelfMapper">
+
+    <!-- 插入（选择性字段） -->
+    <insert id="insertSelective" parameterType="Bookshelf">
+        INSERT INTO bookshelf
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="novelId != null">novel_id,</if>
+            <if test="sortOrder != null">sort_order,</if>
+            <if test="isDeleted != null">is_deleted,</if>
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="novelId != null">#{novelId},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="isDeleted != null">#{isDeleted},</if>
+        </trim>
+    </insert>
+
+    <!-- 根据用户ID和小说ID删除 -->
+    <delete id="deleteByUserIdAndNovelId">
+        DELETE FROM user_bookshelf
+        WHERE user_id = #{userId} AND novel_id = #{novelId}
+    </delete>
+
+    <!-- 分页查询用户书架 -->
+    <select id="selectUserBookshelfPage" resultType="Bookshelf">
+        SELECT * FROM bookshelf
+        <trim prefix="WHERE" prefixOverrides="AND |OR ">
+            <if test="userId != null">AND user_id = #{userId}</if>
+            AND is_deleted = 0
+        </trim>
+        ORDER BY create_time DESC
+    </select>
+</mapper>

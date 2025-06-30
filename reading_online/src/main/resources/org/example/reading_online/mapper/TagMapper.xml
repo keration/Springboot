@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.reading_online.mapper.TagMapper">
+
+    <!-- 基础字段映射 -->
+    <resultMap id="BaseResultMap" type="org.example.reading_online.model.pojo.Tag">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 根据ID查询有效标签 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM tag
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </select>
+
+    <!-- 批量查询有效标签 -->
+    <select id="selectValidTagsByIds" resultMap="BaseResultMap">
+        SELECT * FROM tag
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND is_deleted = 0
+    </select>
+
+    <!-- 根据名称查询有效标签 -->
+    <select id="findByName" resultMap="BaseResultMap">
+        SELECT * FROM tag
+        WHERE name = #{name}
+          AND is_deleted = 0
+    </select>
+
+    <!-- 检查名称唯一性（排除指定ID） -->
+    <select id="existsByNameExcludingId" resultType="boolean">
+        SELECT COUNT(*) FROM tag
+        WHERE name = #{name}
+        AND is_deleted = 0
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+</mapper>
