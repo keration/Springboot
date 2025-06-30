@@ -5,10 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apache.ibatis.type.JdbcType;
-import org.example.reading_online.handler.TextTypeHandler;
 import org.example.reading_online.model.dto.tag.TagDTO;
-
 import java.time.LocalDateTime;
 import java.util.List;
 

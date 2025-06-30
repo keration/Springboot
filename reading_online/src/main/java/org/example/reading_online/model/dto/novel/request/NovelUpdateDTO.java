@@ -2,7 +2,6 @@ package org.example.reading_online.model.dto.novel.request;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.Version;
-import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data

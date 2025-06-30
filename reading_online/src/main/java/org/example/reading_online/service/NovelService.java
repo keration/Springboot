@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.example.reading_online.model.dto.Chapter.request.ChapterDTO;
-import org.example.reading_online.model.dto.PageResult;
 import org.example.reading_online.model.dto.category.CategoryQueryDTO;
 import org.example.reading_online.model.dto.novel.query.NovelQuery;
 import org.example.reading_online.model.dto.novel.request.NovelCreateDTO;

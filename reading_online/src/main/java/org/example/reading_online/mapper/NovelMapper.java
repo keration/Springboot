@@ -6,11 +6,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.yulichang.base.MPJBaseMapper;
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import org.apache.ibatis.annotations.*;
-import org.example.reading_online.model.dto.novel.query.NovelQuery;
 import org.example.reading_online.model.dto.novel.response.NovelDetailDTO;
 import org.example.reading_online.model.pojo.Novel;
-
-import java.awt.print.Book;
 import java.util.List;
 
 @Mapper

@@ -8,7 +8,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import org.example.reading_online.handler.AuthorInfoTypeHandler;
-import org.example.reading_online.model.dto.author.AuthorInfoDTO;
 import org.example.reading_online.model.pojo.Author;
 import org.example.reading_online.model.pojo.Novel;
 

@@ -1,10 +1,8 @@
 package org.example.reading_online.service.impl;
 
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
 import org.example.reading_online.mapper.ChapterMapper;
-import org.example.reading_online.model.dto.Chapter.request.ChapterDTO;
 import org.example.reading_online.model.dto.Chapter.response.ChapterContentDTO;
 import org.example.reading_online.model.pojo.Chapter;
 import org.example.reading_online.service.ChapterService;
