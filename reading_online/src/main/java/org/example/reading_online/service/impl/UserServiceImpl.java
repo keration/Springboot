@@ -36,22 +36,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional
     public User registerUser(UserRegisterDTO userDTO) {
-        // 用户名唯一性校验
-        checkUsernameExists(userDTO.username());
-        checkEmailExists(userDTO.email());
         if (checkUsernameExists(userDTO.username())) {
             throw new BusinessException(ErrorCode.USERNAME_CONFLICT);
         }
 
-        // 邮箱唯一性校验
         if (checkEmailExists(userDTO.email())) {
             throw new BusinessException(ErrorCode.EMAIL_CONFLICT);
         }
 
-        // 构建用户实体
         User user = User.builder()
-                .username(userDTO.username()) // 设置登录名（唯一不可变）
-                .nickname(userDTO.nickname())  // 设置显示昵称（可修改）
+                .username(userDTO.username())
+                .nickname(userDTO.nickname())
                 .password(passwordEncoder.encode(userDTO.password()))
                 .email(userDTO.email())
                 .createTime(LocalDateTime.now())
@@ -77,23 +72,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         ) > 0;
     }
 
-
-    //登录
-        public UserDetails loadUserByUsername(String username) {
-            return userMapper.findByUsername(username)
-                    .map(user -> new org.springframework.security.core.userdetails.User(
-                            user.getUsername(),
-                            user.getPassword(),
-                            Collections.emptyList()))
-                    .orElseThrow(() -> new UsernameNotFoundException("用户不存在"));
-
+    @Override
+    public UserDetails loadUserByUsername(String username) {
+        return userMapper.findByUsername(username)
+                .map(user -> new org.springframework.security.core.userdetails.User(
+                        user.getUsername(),
+                        user.getPassword(),
+                        Collections.emptyList()))
+                .orElseThrow(() -> new UsernameNotFoundException("用户不存在"));
     }
 
     @Override
     public CommentVO.UserInfo getUserInfo(Long userId) {
-        // 实现用户信息查询逻辑
         return userMapper.selectUserInfo(userId);
     }
+
     @Override
     public User getById(Long userId) {
         return userMapper.selectById(userId);
@@ -104,20 +97,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public void updateUserRole(Long userId, String role) {
         User user = userMapper.selectById(userId);
         if (user == null) {
-            throw new BusinessException(ErrorCode.USER_NOT_FOUND); // 自定义异常：用户不存在
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
 
         try {
-            // 将字符串转换为枚举（假设 User 类中有 Role 枚举）
             User.Role roleEnum = User.Role.valueOf(role.toUpperCase());
             user.setRole(roleEnum);
             userMapper.updateById(user);
         } catch (IllegalArgumentException e) {
-            throw new BusinessException(ErrorCode.INVALID_ROLE); // 自定义异常：角色无效
+            throw new BusinessException(ErrorCode.INVALID_ROLE);
         }
     }
-
-
 
     @Override
     public Page<User> getUsers(Integer page, Integer size) {
@@ -131,17 +121,20 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Transactional
     public User createUser(UserCreateDTO dto) {
         if (lambdaQuery().eq(User::getUsername, dto.getUsername()).exists()) {
-            throw new RuntimeException("用户名已存在");
+            throw new BusinessException(ErrorCode.USERNAME_CONFLICT);
         }
 
         User user = User.builder()
                 .username(dto.getUsername())
-                .password(dto.getPassword())
+                .password(passwordEncoder.encode(dto.getPassword()))
                 .nickname(dto.getNickname())
                 .gender(dto.getGender())
                 .email(dto.getEmail())
                 .phone(dto.getPhone())
                 .enabled(true)
+                .accountNonExpired(true)
+                .accountNonLocked(true)
+                .credentialsNonExpired(true)
                 .build();
 
         save(user);
@@ -153,7 +146,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public User updateUser(Long id, UserUpdateDTO dto) {
         User user = getById(id);
         if (user == null) {
-            throw new RuntimeException("用户不存在");
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
 
         user.setNickname(dto.getNickname());
@@ -169,7 +162,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Transactional
     public void deleteUser(Long id) {
         if (!removeById(id)) {
-            throw new RuntimeException("用户不存在");
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
     }
 
@@ -180,49 +173,44 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 .eq(User::getId, id)
                 .set(User::isEnabled, enabled)
                 .update()) {
-            throw new RuntimeException("状态更新失败");
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
     }
 
+    @Override
+    @Transactional
+    public void updatePassword(Long id, String oldPassword, String newPassword, CustomUserDetails userDetails) {
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        if (!user.getId().equals(userDetails.getUser().getId())) {
+            throw new AccessDeniedException("无权修改他人密码");
+        }
+
+        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+            throw new BadCredentialsException("旧密码错误");
+        }
+
+        String encodedNewPassword = passwordEncoder.encode(newPassword);
+        user.setPassword(encodedNewPassword);
+        userMapper.updateById(user);
+    }
 
     @Override
-    public void updatePassword(Long id, String oldPassword, String newPassword, CustomUserDetails userDetails) {
-    // 1. 校验用户是否存在
-    User user = userMapper.selectById(id);
-    if (user == null) {
-        throw new IllegalArgumentException("用户不存在");
+    @Transactional
+    public void updateAvatar(Long id, String base64Image, CustomUserDetails userDetails) {
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        if (!user.getId().equals(userDetails.getUser().getId())) {
+            throw new AccessDeniedException("无权修改此用户头像");
+        }
+
+        user.setAvatarUrl(base64Image);
+        userMapper.updateById(user);
     }
-
-    // 2. 校验是否是本人操作或管理员权限
-    if (!user.getId().equals(userDetails.getUser().getId())) {
-        throw new AccessDeniedException("无权修改他人密码");
-    }
-
-    // 3. 验证旧密码是否正确
-    if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-        throw new BadCredentialsException("旧密码错误");
-    }
-
-    // 4. 加密新密码并更新数据库
-    String encodedNewPassword = passwordEncoder.encode(newPassword);
-    user.setPassword(encodedNewPassword);
-    userMapper.updateById(user);
-}
-
-@Override
-public void updateAvatar(Long id, String base64Image, CustomUserDetails userDetails) {
-    User user = userMapper.selectById(id);
-    if (user == null) {
-        throw new RuntimeException("用户不存在");
-    }
-
-    // 权限校验
-    if (!user.getId().equals(userDetails.getUser().getId())) {
-        throw new SecurityException("无权修改此用户头像");
-    }
-
-    user.setAvatarUrl(base64Image); // 设置 Base64 头像
-    userMapper.updateById(user); // 使用 updateById 替代 insert
-}
-
 }

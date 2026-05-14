@@ -11,14 +11,10 @@ import java.util.Optional;
 
 @Mapper
 public interface UserMapper extends BaseMapper<User> {
-    // 自定义方法示例
     @Select("SELECT COUNT(*) FROM user WHERE username = #{username}")
     int countByUsername(String username);
 
     Optional<User> findByUsername(@Param("username") String username);
-
-    @Select("SELECT * FROM user WHERE id = #{id}")
-    User selectById(@Param("id") Long id);
 
     @Select("SELECT " +
             "id AS userId, " +

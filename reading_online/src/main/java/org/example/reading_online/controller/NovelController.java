@@ -9,8 +9,7 @@ import jakarta.validation.constraints.Min;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.reading_online.mapper.AuthorMapper;
-import org.example.reading_online.mapper.NovelMapper;
+import org.example.reading_online.exception.BusinessException;
 import org.example.reading_online.model.dto.Chapter.request.ChapterDTO;
 import org.example.reading_online.model.dto.PageResult;
 import org.example.reading_online.model.dto.category.CategoryQueryDTO;
@@ -18,15 +17,12 @@ import org.example.reading_online.model.dto.novel.query.NovelQuery;
 import org.example.reading_online.model.dto.novel.request.NovelCreateDTO;
 import org.example.reading_online.model.dto.novel.request.NovelUpdateDTO;
 import org.example.reading_online.model.dto.novel.response.NovelDetailDTO;
-import org.example.reading_online.model.pojo.Author;
 import org.example.reading_online.model.pojo.Chapter;
 import org.example.reading_online.model.pojo.Novel;
-import org.example.reading_online.service.AuthorService;
 import org.example.reading_online.service.NovelService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -39,24 +35,21 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.example.reading_online.enums.ErrorCode.NOVEL_NOT_FOUND;
+
 @Slf4j
 @RestController
 @RequestMapping("/api/novel")
 @RequiredArgsConstructor
 public class NovelController {
 
-    private final NovelMapper novelMapper;
-    private final AuthorMapper authorMapper;
-
-
     private final NovelService novelService;
-    private final AuthorService authorService;
 
     @GetMapping("/all")
     public ResponseEntity<IPage<NovelDetailDTO>> getAllNovels(
             @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "2147483647") Integer size) { // Integer.MAX_VALUE=2147483647
-        NovelQuery query = NovelQuery.builder().build(); // 空查询条件
+            @RequestParam(defaultValue = "20") Integer size) {
+        NovelQuery query = NovelQuery.builder().build();
         IPage<NovelDetailDTO> result = novelService.getNovelsByQuery(query, page, size);
         return ResponseEntity.ok(result);
     }
@@ -70,7 +63,6 @@ public class NovelController {
             @RequestParam(defaultValue = "1") @Min(1) Integer page,
             @RequestParam(defaultValue = "10") @Max(100) Integer size) {
 
-        // 构建查询参数对象
         NovelQuery query = NovelQuery.builder()
                 .title(title)
                 .author(author)
@@ -78,12 +70,10 @@ public class NovelController {
                 .recommend(recommend)
                 .build();
 
-        // 执行动态分页查询
         IPage<NovelDetailDTO> result = novelService.getNovelsByQuery(query, page, size);
         return ResponseEntity.ok(result);
     }
 
-    // 推荐小说接口
     @GetMapping("/featured")
     public ResponseEntity<IPage<NovelDetailDTO>> getFeaturedNovels(
             @RequestParam(defaultValue = "1") Boolean recommend,
@@ -94,15 +84,13 @@ public class NovelController {
         return ResponseEntity.ok(novelService.getNovelsByRecommend(recommend, pageParam));
     }
 
-    // 新书接口
     @GetMapping("/new")
     public ResponseEntity<IPage<NovelDetailDTO>> getNewNovels(
-            @RequestParam(name = "new", defaultValue = "true") Boolean isNew, // 正确映射参数名
+            @RequestParam(name = "new", defaultValue = "true") Boolean isNew,
             @RequestParam(defaultValue = "1") @Min(1) Integer page,
             @RequestParam(defaultValue = "10") @Max(100) Integer size) {
         Page<Novel> pageParam = new Page<>(page, size);
         return ResponseEntity.ok(novelService.getNovelsByNew(isNew, pageParam));
-
     }
 
     @GetMapping("/category/{categoryId}")
@@ -124,12 +112,10 @@ public class NovelController {
         return ResponseEntity.status(HttpStatus.CREATED).body(newNovel);
     }
 
-    //书籍上传
-    @Transactional
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<String> uploadNovel(
             @RequestParam("file") MultipartFile file,
-            @RequestParam("coverFile") MultipartFile coverFile, // 新增封面图
+            @RequestParam("coverFile") MultipartFile coverFile,
             @RequestParam("title") String title,
             @RequestParam("authorName") String authorName,
             @RequestParam("description") String description) {
@@ -138,54 +124,15 @@ public class NovelController {
             String content = new String(file.getBytes(), StandardCharsets.UTF_8);
             List<Chapter> chapters = parseChapters(content);
 
-            Novel novel = new Novel();
-            novel.setTitle(title.trim());
-            novel.setDescription(description.trim());
-            novel.setIsNew(true);
-
-            Long authorId = authorMapper.getAuthorIdByName(authorName);
-            if (authorId == null) {
-                Author newAuthor = new Author();
-                newAuthor.setName(authorName);
-                authorMapper.insertAuthor(newAuthor);  // 插入后newAuthor.getId()自动填充
-                authorId = newAuthor.getId();
-            }
-
-            novel.setAuthorId(authorId);
-            if (!coverFile.isEmpty()) {
-    String originalFilename = coverFile.getOriginalFilename();
-    String fileExtension = "";
-    if (originalFilename != null && originalFilename.contains(".")) {
-        fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
-    }
-
-    // 获取封面图字节流并编码为 Base64
-    String base64Image = "data:image/" + fileExtension.substring(1) + ";base64," +
-                         Base64.getEncoder().encodeToString(coverFile.getBytes());
-
-    // 直接存入小说对象中
-    novel.setCoverImage(base64Image);
-}
-
-
-            // 插入小说
-            novel.setStartTime(LocalDateTime.now());
-            // 补充作者信息
-            if (authorId != null) {
-                Author author = authorService.getById(authorId);
-                novel.setAuthor(author);
-            }
-
-            novelService.saveNovelWithChapters(novel, chapters);
+            novelService.uploadNovel(title, description, authorName, coverFile, chapters);
 
             return ResponseEntity.ok("上传成功");
         } catch (IOException e) {
-            return ResponseEntity.status(500).body("系统错误：" + e.getMessage());
+            log.error("文件上传失败", e);
+            throw new BusinessException(NOVEL_NOT_FOUND);
         }
     }
 
-
-    // 章节匹配正则表达式（预编译）
     private static final Pattern CHAPTER_PATTERN = Pattern.compile(
             "第([零一二三四五六七八九十百千万\\d]+)章[\\s　]+([^\\n]+?)(?=\\s*第[\\d零一二三四五六七八九十百千万]+章|\\n|$)"
     );
@@ -260,14 +207,13 @@ public class NovelController {
 
     private String extractChapterContent(String content, int start, int end) {
         if (end == -1 || end > content.length()) {
-            end = content.length(); // 修正非法值
+            end = content.length();
         }
         if (start < 0 || start >= end) {
-            return ""; // 非法起始位置返回空字符串
+            return "";
         }
         return content.substring(start, end).trim();
     }
-
 
     private Chapter buildChapter(int order, String number, String title, String content) {
         Chapter chapter = new Chapter();
@@ -301,15 +247,14 @@ public class NovelController {
     private int getNextMatchStart(Matcher matcher, String content) {
         int nextStart = matcher.end();
         if (nextStart >= content.length()) {
-            return content.length(); // 返回合法值而不是
+            return content.length();
         }
         Matcher nextMatcher = CHAPTER_PATTERN.matcher(content);
         if (nextMatcher.find(nextStart)) {
             return nextMatcher.start();
         }
-        return content.length(); // 没有下个章节时返回全文末尾
+        return content.length();
     }
-
 
     private Chapter createPreface(String content) {
         Chapter chapter = new Chapter();
@@ -327,7 +272,6 @@ public class NovelController {
         return chapter;
     }
 
-    //根据id查询
     @GetMapping("/{novelId:[0-9]+}")
     public ResponseEntity<IPage<NovelDetailDTO>> getNovelById(
             @PathVariable Long novelId,
@@ -337,27 +281,26 @@ public class NovelController {
         return ResponseEntity.ok(novelService.getNovelById(novelId, pageParam));
     }
 
-    //id获取章节列表
     @GetMapping("/{novelId}/chapters")
     public ResponseEntity<IPage<ChapterDTO>> getChaptersByNovelId(
             @PathVariable Long novelId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "2000") int size) {
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "100") int size) {
 
         Page<Chapter> pageParam = new Page<>(page, size);
         pageParam.addOrder(OrderItem.asc("chapter_order"));
 
         IPage<ChapterDTO> chapters = novelService.getChaptersByNovelId(novelId, pageParam);
-        return ResponseEntity.ok()
-                .body(chapters);
+        return ResponseEntity.ok().body(chapters);
     }
+
     @PutMapping("/{id}")
-public ResponseEntity<NovelDetailDTO> updateNovel(
-        @PathVariable Long id,
-        @RequestBody @Valid NovelUpdateDTO dto) {
-    NovelDetailDTO updatedNovel = novelService.updateNovel(id, dto);
-    return ResponseEntity.ok(updatedNovel);
-}
+    public ResponseEntity<NovelDetailDTO> updateNovel(
+            @PathVariable Long id,
+            @RequestBody @Valid NovelUpdateDTO dto) {
+        NovelDetailDTO updatedNovel = novelService.updateNovel(id, dto);
+        return ResponseEntity.ok(updatedNovel);
+    }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteNovel(@PathVariable Long id) {

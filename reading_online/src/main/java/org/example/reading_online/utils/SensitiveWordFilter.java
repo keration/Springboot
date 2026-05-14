@@ -165,7 +165,6 @@ public class SensitiveWordFilter {
     @Scheduled(fixedRate = 3600000)
     public void reloadWordLibrary() {
         try {
-            // 模拟从数据库加载新词
             Set<String> newWords = loadFromDatabase();
 
             sensitiveWords.clear();
@@ -178,12 +177,10 @@ public class SensitiveWordFilter {
         }
     }
 
-    /**
-     * 模拟数据库加载（实际应替换为DAO调用）
-     */
     private Set<String> loadFromDatabase() {
+        log.warn("敏感词库仍使用硬编码数据，请替换为数据库加载");
         return new HashSet<>(Arrays.asList(
-                "新版敏感词", "测试词汇", "不良信息"
+                "不良信息"
         ));
     }
 

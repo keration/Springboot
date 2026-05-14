@@ -1,6 +1,6 @@
 package org.example.reading_online.security.config;
 
-import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 import org.example.reading_online.model.pojo.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -9,36 +9,35 @@ import java.util.Collection;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@Data
+@Slf4j
 public class CustomUserDetails implements UserDetails {
-    private final User user; // 核心：直接持有用户实体对象
+    private final User user;
     private final Collection<? extends GrantedAuthority> authorities;
 
-
     public CustomUserDetails(User user) {
-    this.user = user;
-    this.authorities = convertRoles(user.getRoles());
+        this.user = user;
+        this.authorities = convertRoles(user.getRoles());
 
-    // 调试日志
-    if (user.getRoles() == null || user.getRoles().isEmpty()) {
-        System.out.println("⚠️ 用户角色为空！");
-    } else {
-        System.out.println("✅ 角色数量：" + user.getRoles().size());
-        user.getRoles().forEach(r -> System.out.println("Role: " + r.name()));
+        if (user.getRoles() == null || user.getRoles().isEmpty()) {
+            log.warn("用户角色为空，username={}", user.getUsername());
+        } else {
+            log.debug("用户角色数量：{}，username={}", user.getRoles().size(), user.getUsername());
+        }
     }
-}
 
-    // 角色转权限逻辑（保持与用户实体解耦）
     private static Collection<? extends GrantedAuthority> convertRoles(Set<User.Role> roles) {
         return roles.stream()
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role.name()))
                 .collect(Collectors.toList());
     }
 
-    /*----------------- UserDetails接口实现（代理给User对象）-----------------*/
+    public User getUser() {
+        return user;
+    }
+
     @Override
     public String getUsername() {
-        return user != null ? user.getUsername() : null; // 空安全防护
+        return user != null ? user.getUsername() : null;
     }
 
     @Override
@@ -66,7 +65,6 @@ public class CustomUserDetails implements UserDetails {
         return user != null && user.isEnabled();
     }
 
-    /*----------------- 扩展方法（按需添加）-----------------*/
     public String getEmail() {
         return user != null ? user.getEmail() : null;
     }

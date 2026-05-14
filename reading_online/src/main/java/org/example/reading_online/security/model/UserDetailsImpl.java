@@ -1,24 +1,34 @@
 package org.example.reading_online.security.model;
 
-import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import org.example.reading_online.model.pojo.User;
+import org.example.reading_online.security.config.CustomUserDetails;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
+import java.util.Set;
 import java.util.stream.Collectors;
 
-@Getter
+@Slf4j
+@Deprecated
 public class UserDetailsImpl implements UserDetails {
     private final User user;
     private final Collection<? extends GrantedAuthority> authorities;
 
     public UserDetailsImpl(User user) {
         this.user = user;
-        // 动态获取用户权限（支持多角色）
         this.authorities = user.getRoles().stream()
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role.name()))
                 .collect(Collectors.toList());
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public static CustomUserDetails toCustomUserDetails(User user) {
+        return new CustomUserDetails(user);
     }
 
     @Override
@@ -28,7 +38,7 @@ public class UserDetailsImpl implements UserDetails {
 
     @Override
     public String getPassword() {
-        return user.getPassword(); // 确保密码已加密存储
+        return user.getPassword();
     }
 
     @Override
@@ -36,24 +46,23 @@ public class UserDetailsImpl implements UserDetails {
         return user.getUsername();
     }
 
-    // 映射数据库字段实现状态控制
     @Override
     public boolean isAccountNonExpired() {
-        return user.isAccountNonExpired(); // 新增数据库布尔字段
+        return user.isAccountNonExpired();
     }
 
     @Override
     public boolean isAccountNonLocked() {
-        return user.isAccountNonLocked(); // 新增数据库布尔字段
+        return user.isAccountNonLocked();
     }
 
     @Override
     public boolean isCredentialsNonExpired() {
-        return true; // 根据需求调整
+        return user.isCredentialsNonExpired();
     }
 
     @Override
     public boolean isEnabled() {
-        return user.isEnabled(); // 新增数据库布尔字段
+        return user.isEnabled();
     }
 }

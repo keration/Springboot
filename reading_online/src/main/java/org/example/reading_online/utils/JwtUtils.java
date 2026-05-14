@@ -11,53 +11,53 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Component
 public class JwtUtils {
 
-    @Value("LCAYjrS0TgwpVsMi3XjM4j5bifkOac+LjCtC5AHOiQg=LCAYjrS0TgwpVsMi3XjM4j5bifkOac+LjCtC5AHOiQg=")
+    @Value("${jwt.secret}")
     private String secret;
 
-    // 返回过期时间（单位：毫秒）
     @Getter
     @Value("${jwt.expiration}")
     private Long expiration;
 
     private SecretKey getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
-        if (keyBytes.length < 64) {
-            throw new IllegalArgumentException("密钥长度不足512位，当前长度: " + (keyBytes.length*8) + "位");
+        if (keyBytes.length < 32) {
+            throw new IllegalArgumentException("密钥长度不足256位，当前长度: " + (keyBytes.length * 8) + "位");
         }
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    // 生成 Token（基础版本）
     public String generateToken(String username) {
         return Jwts.builder()
                 .subject(username)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(getSigningKey(), Jwts.SIG.HS512) // 显式指定算法
+                .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }
 
-    // 生成 Token（带角色扩展）
     public String generateToken(String username, List<String> roles) {
         return Jwts.builder()
                 .subject(username)
                 .claim("roles", roles)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(getSigningKey())
+                .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }
 
-    // 增强型Token生成
     public String generateToken(UserDetails userDetails) {
+        List<String> roles = userDetails.getAuthorities().stream()
+                .map(auth -> auth.getAuthority())
+                .collect(Collectors.toList());
         return Jwts.builder()
                 .subject(userDetails.getUsername())
-                .claim("roles", userDetails.getAuthorities())
+                .claim("roles", roles)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
@@ -66,20 +66,11 @@ public class JwtUtils {
 
     public Claims parseToken(String token) {
         return Jwts.parser()
-                .verifyWith((SecretKey) getSigningKey())              // 替换setSigningKey
+                .verifyWith(getSigningKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
     }
-
-    // 改进的Token解析方法
-//    public Claims parseToken(String token) {
-//        return Jwts.parser()
-//                .verifyWith(getSigningKey())
-//                .build()
-//                .parseSignedClaims(token)
-//                .getPayload();
-//    }
 
     public boolean validateToken(String token) {
         try {
