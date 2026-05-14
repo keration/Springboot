@@ -38,11 +38,10 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
-//                        // 放行登录和公共接口
-//                        .requestMatchers("/auth/login","/auth/register","/api/novel","/api/api/novel/","/novel").permitAll()
-//                        .requestMatchers("/error").permitAll()
-//                        .anyRequest().authenticated()
-                        .anyRequest().permitAll()
+                        .requestMatchers("/auth/login","/auth/register","/api/novel","/api/novel/","/novel").permitAll()
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
