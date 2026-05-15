@@ -63,4 +63,8 @@ public interface TagMapper extends BaseMapper<Tag> {
                 .eq(Tag::getIsDeleted, 0);
         return selectCount(wrapper) > 0;
     }
+
+    default int countCategoryAssociations(Long tagId) {
+        return 0;
+    }
 }

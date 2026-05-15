@@ -97,7 +97,6 @@ public class TagServiceImpl implements TagService {
     }
 
     private boolean hasCategoryAssociations(Long tagId) {
-        // 需要实现分类关联检查逻辑
-        return false;
+        return tagMapper.countCategoryAssociations(tagId) > 0;
     }
 }

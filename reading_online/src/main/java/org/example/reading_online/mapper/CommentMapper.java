@@ -12,4 +12,7 @@ public interface CommentMapper extends BaseMapper<Comment> {
     Page<Comment> selectCommentPage(@Param("page") Page<Comment> page,
                                     @Param("novelId") Long novelId,
                                     @Param("chapterId") Long chapterId);
+
+    @org.apache.ibatis.annotations.Select("SELECT AVG(rating) FROM comment WHERE novel_id = #{novelId} AND rating IS NOT NULL")
+    Double selectAverageRatingByNovelId(@Param("novelId") Long novelId);
 }

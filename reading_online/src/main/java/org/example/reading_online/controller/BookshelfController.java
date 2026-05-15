@@ -1,45 +1,48 @@
 package org.example.reading_online.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.example.reading_online.model.pojo.Novel;
+import org.example.reading_online.security.config.CustomUserDetails;
 import org.example.reading_online.service.BookshelfService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/bookshelf")
+@RequestMapping("/api/bookshelves")
 @RequiredArgsConstructor
 public class BookshelfController {
     private final BookshelfService bookshelfService;
+
     @GetMapping("/categories")
     public ResponseEntity<Map<String, Long>> getCategoryStats(
-            @RequestHeader("UserId") Long userId) {
-        return ResponseEntity.ok(bookshelfService.getCategoryStats(userId));
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(bookshelfService.getCategoryStats(userDetails.getUser().getId()));
     }
 
     @GetMapping
-    public ResponseEntity<?> getAllBooksInBookshelf(
-            @RequestHeader("UserId") Long userId) {
-        return ResponseEntity.ok(bookshelfService.getAllBooksInBookshelf(userId));
+    public ResponseEntity<List<Novel>> getAllBooksInBookshelf(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(bookshelfService.getAllBooksInBookshelf(userDetails.getUser().getId()));
     }
 
     @PostMapping("/{novelId}")
     public ResponseEntity<Void> addToBookshelf(
-            @RequestHeader("UserId") Long userId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long novelId) {
-        bookshelfService.addToBookshelf(userId, novelId);
+        bookshelfService.addToBookshelf(userDetails.getUser().getId(), novelId);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @DeleteMapping("/{novelId}")
     public ResponseEntity<Void> removeFromBookshelf(
-            @RequestHeader("UserId") Long userId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long novelId) {
-        bookshelfService.removeFromBookshelf(userId, novelId);
+        bookshelfService.removeFromBookshelf(userDetails.getUser().getId(), novelId);
         return ResponseEntity.noContent().build();
     }
-
-
 }

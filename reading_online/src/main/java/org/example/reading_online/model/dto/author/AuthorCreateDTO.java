@@ -20,7 +20,7 @@ public class AuthorCreateDTO {
     private String name;
 
     @NotBlank(message = "性别不能为空")
-    @Pattern(regexp = "^(male|female)$", message = "性别格式不正确")
+    @Pattern(regexp = "^(MALE|FEMALE)$", message = "性别格式不正确")
     private String gender;
 
     @NotBlank(message = "简介不能为空")

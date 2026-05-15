@@ -7,6 +7,7 @@ import org.example.reading_online.enums.ErrorCode;
 import org.example.reading_online.exception.BusinessException;
 import org.example.reading_online.mapper.CommentMapper;
 import org.example.reading_online.mapper.NovelMapper;
+import org.example.reading_online.model.pojo.Novel;
 import org.example.reading_online.service.NovelRatingService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,25 +20,20 @@ public class NovelRatingServiceImpl implements NovelRatingService {
     private final CommentMapper commentMapper;
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void updateNovelRating(Long novelId) {
-        try {
-            // 1. 校验小说存在性
-
-
-            // 2. 计算平均分
-
-
-            // 3. 更新评分
-//            novelMapper.updateRating(novelId, averageRating);
-//            log.info("评分更新成功 | novelId:{} | 新评分:{}", novelId, averageRating);
-
-        } catch (BusinessException e) {
-            log.error("业务异常 | novelId:{} | 错误码:{}", novelId, e.getErrorCode(), e);
-            throw e;
-        } catch (Exception e) {
-            log.error("系统异常 | novelId:{}", novelId, e);
-            throw new BusinessException(ErrorCode.DATABASE_OPERATION_FAILED, e);
+        Novel novel = novelMapper.selectById(novelId);
+        if (novel == null) {
+            throw new BusinessException(ErrorCode.NOVEL_NOT_FOUND);
         }
+
+        Double averageRating = commentMapper.selectAverageRatingByNovelId(novelId);
+        if (averageRating == null) {
+            averageRating = 0.0;
+        }
+
+        novel.setRating(averageRating);
+        novelMapper.updateById(novel);
+        log.info("评分更新成功 | novelId:{} | 新评分:{}", novelId, averageRating);
     }
 }

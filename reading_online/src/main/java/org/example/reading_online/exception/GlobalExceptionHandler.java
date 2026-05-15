@@ -23,69 +23,34 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    /* 基础异常结构 */
-    @Getter
-    public static class ErrorResponse {
-        private final long timestamp = System.currentTimeMillis();
-        private final String path;
-        private final Integer code;
-        // 业务错误码
-        private final String error;
-        // 错误类型分类
-        private final String message;
-        // 详细描述
-
-        public ErrorResponse(String path, Integer code, String error, String message) {
-            this.path = path;
-            this.code = code;
-            this.error = error;
-            this.message = message;
-        }
-    }
-
-    /* 核心业务异常处理 */
     @ExceptionHandler(BusinessException.class)
-    public ErrorResponse handleBusinessException(BusinessException ex,
+    public ResponseEntity<ResponseDTO<Void>> handleBusinessException(BusinessException ex,
                                                  HttpServletRequest request) {
         log.warn("Business Exception [{}] - {}", ex.getErrorCode(), ex.getMessage());
-        return new ErrorResponse(
-                request.getRequestURI(),
-                ex.getErrorCode().getCode(),
-                ex.getErrorCode().name(),
-                ex.getMessage()
-        );
+        return ResponseEntity.status(ex.getErrorCode().getHttpStatus())
+                .body(ResponseDTO.error(ex.getErrorCode().getCode(), ex.getMessage()));
     }
 
-    /* 参数校验异常增强 */
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(IllegalArgumentException.class)
-    public ErrorResponse handleIllegalArgument(IllegalArgumentException ex,
+    public ResponseEntity<ResponseDTO<Void>> handleIllegalArgument(IllegalArgumentException ex,
                                                HttpServletRequest request) {
         log.warn("Validation Error: {}", ex.getMessage());
-        return new ErrorResponse(
-                request.getRequestURI(),
-                HttpStatus.BAD_REQUEST.value(),
-                "INVALID_PARAMETER",
-                ex.getMessage()
-        );
+        return ResponseEntity.badRequest()
+                .body(ResponseDTO.error(HttpStatus.BAD_REQUEST.value(), ex.getMessage()));
     }
 
-    /* 未预期异常处理 */
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     @ExceptionHandler(Exception.class)
-    public ErrorResponse handleGlobalException(Exception ex,
+    public ResponseEntity<ResponseDTO<Void>> handleGlobalException(Exception ex,
                                                HttpServletRequest request) {
         log.error("Unexpected Error: {}", ex.getMessage(), ex);
-        return new ErrorResponse(
-                request.getRequestURI(),
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                "INTERNAL_ERROR",
-                "系统服务异常，请联系管理员"
-        );
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ResponseDTO.error(HttpStatus.INTERNAL_SERVER_ERROR.value(), "系统服务异常，请联系管理员"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ResponseDTO<?>> handleValidationException(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ResponseDTO<List<String>>> handleValidationException(MethodArgumentNotValidException ex) {
         List<String> errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.toList());
@@ -96,46 +61,28 @@ public class GlobalExceptionHandler {
         );
     }
 
-    /* 权限不足异常处理（需在 SecurityConfig 中配合配置）*/
-    @ResponseStatus(HttpStatus.FORBIDDEN)
     @ExceptionHandler(AccessDeniedException.class)
-    public ErrorResponse handleAccessDeniedException(AccessDeniedException ex,
+    public ResponseEntity<ResponseDTO<Void>> handleAccessDeniedException(AccessDeniedException ex,
                                                      HttpServletRequest request) {
         log.warn("Access Denied: Path={}, Message={}", request.getRequestURI(), ex.getMessage());
-        return new ErrorResponse(
-                request.getRequestURI(),
-                HttpStatus.FORBIDDEN.value(),
-                "ACCESS_DENIED",
-                "权限不足，请联系管理员获取访问权限"
-        );
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ResponseDTO.error(HttpStatus.FORBIDDEN.value(), "权限不足，请联系管理员获取访问权限"));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ErrorResponse> handleUploadSizeExceed(
+    public ResponseEntity<ResponseDTO<Void>> handleUploadSizeExceed(
             MaxUploadSizeExceededException e,
-            HttpServletRequest request) { // 新增请求参数[3](@ref)
-
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(
-                        request.getRequestURI(), // 请求路径
-                        400,
-                        "FileTooLarge",          // 错误类型标识[7](@ref)
-                        "文件大小超过限制（最大100MB）"
-                ));
+            HttpServletRequest request) {
+        return ResponseEntity.badRequest()
+                .body(ResponseDTO.error(400, "文件大小超过限制（最大100MB）"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ErrorResponse> handleResourceNotFound(
+    public ResponseEntity<ResponseDTO<Void>> handleResourceNotFound(
             NoResourceFoundException ex,
             HttpServletRequest request
     ) {
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(new ErrorResponse(
-                        request.getRequestURI(),
-                        404,
-                        "API_NOT_FOUND",
-                        "请求的接口不存在或路径错误"
-                ));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ResponseDTO.error(404, "请求的接口不存在或路径错误"));
     }
 }

@@ -1,8 +1,11 @@
 package org.example.reading_online.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.example.reading_online.security.config.CustomUserDetails;
 import org.example.reading_online.service.CommentLikeService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -13,17 +16,17 @@ public class CommentLikeController {
 
     @PostMapping
     public ResponseEntity<Void> likeComment(
-            @RequestHeader("UserId") Long userId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long commentId) {
-        likeService.likeComment(userId, commentId);
-        return ResponseEntity.ok().build();
+        likeService.likeComment(userDetails.getUser().getId(), commentId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @DeleteMapping
     public ResponseEntity<Void> cancelLike(
-            @RequestHeader("UserId") Long userId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long commentId) {
-        likeService.cancelLike(userId, commentId);
+        likeService.cancelLike(userDetails.getUser().getId(), commentId);
         return ResponseEntity.noContent().build();
     }
 }

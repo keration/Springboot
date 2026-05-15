@@ -63,7 +63,9 @@ public class Novel {
     @TableField(value = "start_time")
     private LocalDateTime startTime;
 
-    // 章节列表（非数据库字段）
+    @TableField("rating")
+    private Double rating;
+
     @TableField(exist = false)
     private List<Chapter> chapters;
 

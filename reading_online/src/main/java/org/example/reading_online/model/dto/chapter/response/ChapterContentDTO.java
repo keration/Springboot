@@ -1,4 +1,4 @@
-package org.example.reading_online.model.dto.Chapter.response;
+package org.example.reading_online.model.dto.chapter.response;
 
 import lombok.Data;
 import lombok.Getter;

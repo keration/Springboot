@@ -1,7 +1,7 @@
 package org.example.reading_online.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import org.example.reading_online.model.dto.Chapter.response.ChapterContentDTO;
+import org.example.reading_online.model.dto.chapter.response.ChapterContentDTO;
 import org.example.reading_online.model.pojo.Chapter;
 
 
