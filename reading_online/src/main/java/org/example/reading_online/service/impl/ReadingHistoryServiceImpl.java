@@ -8,39 +8,36 @@ import lombok.RequiredArgsConstructor;
 import org.example.reading_online.enums.ErrorCode;
 import org.example.reading_online.exception.BusinessException;
 import org.example.reading_online.mapper.ChapterMapper;
+import org.example.reading_online.mapper.NovelMapper;
 import org.example.reading_online.mapper.ReadingHistoryMapper;
 import org.example.reading_online.model.dto.PageResult;
 import org.example.reading_online.model.dto.ProgressUpdateDTO;
-import org.example.reading_online.model.dto.novel.query.NovelQuery;
-import org.example.reading_online.model.dto.novel.response.NovelDetailDTO;
+import org.example.reading_online.model.pojo.Chapter;
+import org.example.reading_online.model.pojo.Novel;
 import org.example.reading_online.model.pojo.ReadingHistory;
 import org.example.reading_online.model.vo.ReadingHistoryVO;
-import org.example.reading_online.service.ChapterService;
-import org.example.reading_online.service.NovelService;
 import org.example.reading_online.service.ReadingHistoryService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ReadingHistoryServiceImpl implements ReadingHistoryService {
-    // 正确注入依赖
     private final ReadingHistoryMapper historyMapper;
     private final ChapterMapper chapterMapper;
-    private final NovelService novelService;
-    private final ChapterService chapterService; // 确保接口存在
+    private final NovelMapper novelMapper;
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void updateProgress(Long userId, ProgressUpdateDTO dto) {
-        // 校验章节存在性
         if (chapterMapper.selectById(dto.chapterId()) == null) {
             throw new BusinessException(ErrorCode.CHAPTER_NOT_FOUND);
         }
 
-        // 构建历史记录
         ReadingHistory history = ReadingHistory.builder()
                 .userId(userId)
                 .novelId(dto.novelId())
@@ -50,7 +47,6 @@ public class ReadingHistoryServiceImpl implements ReadingHistoryService {
                 .updateTime(LocalDateTime.now())
                 .build();
 
-        // 调用正确的Mapper方法
         int affected = historyMapper.insertOrUpdateByDuplicateKey(history);
         if (affected == 0) {
             throw new BusinessException(ErrorCode.PROGRESS_UPDATE_FAILED);
@@ -58,6 +54,7 @@ public class ReadingHistoryServiceImpl implements ReadingHistoryService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PageResult<ReadingHistoryVO> getHistory(Long userId, Integer page, Integer size) {
         Page<ReadingHistory> pageInfo = Page.of(page, size);
         LambdaQueryWrapper<ReadingHistory> wrapper = new LambdaQueryWrapper<ReadingHistory>()
@@ -65,29 +62,32 @@ public class ReadingHistoryServiceImpl implements ReadingHistoryService {
                 .orderByDesc(ReadingHistory::getUpdateTime);
 
         Page<ReadingHistory> result = historyMapper.selectPage(pageInfo, wrapper);
-        return PageResult.fromMPPage(result, this::convertToVO);
-    }
 
-    private ReadingHistoryVO convertToVO(ReadingHistory history) {
-        // 构建小说标题查询条件
-        NovelQuery novelQuery = new NovelQuery();
-        novelQuery.setNovelId(history.getNovelId());
+        List<Long> novelIds = result.getRecords().stream()
+                .map(ReadingHistory::getNovelId)
+                .distinct()
+                .collect(Collectors.toList());
 
-        // 动态分页查询
-        IPage<NovelDetailDTO> novelPage = novelService.getNovelsByQuery(novelQuery, 1, 1);
+        List<Long> chapterIds = result.getRecords().stream()
+                .map(ReadingHistory::getChapterId)
+                .distinct()
+                .collect(Collectors.toList());
 
-        // 提取标题（带异常处理）
-        String novelTitle = novelPage.getRecords().stream()
-                .findFirst()
-                .map(NovelDetailDTO::getTitle)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOVEL_NOT_FOUND));
-        return new ReadingHistoryVO(
+        Map<Long, String> novelTitleMap = novelIds.isEmpty() ? Collections.emptyMap() :
+                novelMapper.selectBatchIds(novelIds).stream()
+                        .collect(Collectors.toMap(Novel::getId, Novel::getTitle, (a, b) -> a));
+
+        Map<Long, String> chapterTitleMap = chapterIds.isEmpty() ? Collections.emptyMap() :
+                chapterMapper.selectBatchIds(chapterIds).stream()
+                        .collect(Collectors.toMap(Chapter::getId, Chapter::getChapterTitle, (a, b) -> a));
+
+        return PageResult.fromMPPage(result, history -> new ReadingHistoryVO(
                 history.getNovelId(),
-                novelTitle,
+                novelTitleMap.getOrDefault(history.getNovelId(), "未知小说"),
                 history.getChapterId(),
-                chapterService.getChapterTitle(history.getChapterId()),
+                chapterTitleMap.getOrDefault(history.getChapterId(), "未知章节"),
                 history.getProgress(),
                 history.getUpdateTime()
-        );
+        ));
     }
 }

@@ -85,8 +85,11 @@ public class PageResult<R> {
         PageResult<T> result = new PageResult<>();
         result.setData(page.getRecords());
         result.setTotal(page.getTotal());
-        result.setPages((int) page.getCurrent());
+        result.setPages((int) page.getPages());
         result.setSize((int) page.getSize());
+        result.setCurrent((int) page.getCurrent());
+        result.setFirst(page.getCurrent() == 1);
+        result.setLast(page.getPages() == 0 || page.getCurrent() >= page.getPages());
         return result;
     }
 }

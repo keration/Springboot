@@ -1,4 +1,4 @@
-package org.example.reading_online.model.dto.Chapter.request;
+package org.example.reading_online.model.dto.chapter.request;
 
 import lombok.Builder;
 import lombok.Data;

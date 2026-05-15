@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 public class CommentController {
     private final CommentService commentService;
 
-    @GetMapping("/get/comment/{novelId}/{chapterId}")
+    @GetMapping("/{novelId}/{chapterId}")
     public ResponseEntity<IPage<CommentDTO>> getComments(
             @PathVariable Long novelId,
             @PathVariable Long chapterId,
@@ -31,8 +31,7 @@ public class CommentController {
         return ResponseEntity.ok(commentService.getComments(novelId, chapterId, pageable));
     }
 
-    @PostMapping("/newcomment/{novelId}/{chapterId}")
-//    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/{novelId}/{chapterId}")
     public ResponseEntity<CommentDTO> createComment(
             @PathVariable Long novelId,
             @PathVariable Long chapterId,
@@ -43,16 +42,13 @@ public class CommentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(comment);
     }
 
-    // 请求参数封装
     public record CommentCreateRequest(
             @NotBlank @Size(max = 500) String content
-    ) {
-    }
+    ) {}
 
-    @DeleteMapping("/delete/{commentId}")
+    @DeleteMapping("/{commentId}")
     public ResponseEntity<Void> deleteComment(@PathVariable Long commentId) {
         commentService.deleteComment(commentId);
-        return ResponseEntity.noContent().build(); // 返回 204 No Content 表示删除成功
+        return ResponseEntity.noContent().build();
     }
-
 }

@@ -18,12 +18,9 @@ public class CommentLikeServiceImpl implements CommentLikeService {
     private final CommentLikeMapper likeMapper;
     private final CommentMapper commentMapper;
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void likeComment(Long userId, Long commentId) {
-
-
-        // 防止重复点赞
         if (likeMapper.exists(new LambdaQueryWrapper<CommentLike>()
                 .eq(CommentLike::getUserId, userId)
                 .eq(CommentLike::getCommentId, commentId))) {
@@ -36,19 +33,17 @@ public class CommentLikeServiceImpl implements CommentLikeService {
                 .build();
 
         likeMapper.insert(like);
-
-
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void cancelLike(Long userId, Long commentId) {
         int deleted = likeMapper.delete(new LambdaQueryWrapper<CommentLike>()
                 .eq(CommentLike::getUserId, userId)
                 .eq(CommentLike::getCommentId, commentId));
 
-        if (deleted > 0) {
-
+        if (deleted == 0) {
+            throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
         }
     }
 }

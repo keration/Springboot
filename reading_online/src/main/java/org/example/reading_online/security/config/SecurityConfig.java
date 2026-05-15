@@ -32,23 +32,25 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
-                .csrf(AbstractHttpConfigurer::disable) // 禁用CSRF
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))  // 启用 CORS
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
-//                        // 放行登录和公共接口
-//                        .requestMatchers("/auth/login","/auth/register","/api/novel","/api/api/novel/","/novel").permitAll()
-//                        .requestMatchers("/error").permitAll()
-//                        .anyRequest().authenticated()
-                        .anyRequest().permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                        .requestMatchers("/api/novels", "/api/novels/**").permitAll()
+                        .requestMatchers("/api/categories", "/api/categories/**").permitAll()
+                        .requestMatchers("/api/tags", "/api/tags/**").permitAll()
+                        .requestMatchers("/api/authors", "/api/authors/**").permitAll()
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
                 .exceptionHandling(conf -> conf
                         .accessDeniedHandler((request, response, ex) -> {
-                            // 将异常抛给全局异常处理器（需关闭默认处理）
                             request.setAttribute("jakarta.servlet.error.exception", ex);
                             request.getRequestDispatcher("/error").forward(request, response);
                         })
@@ -58,20 +60,19 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        // 允许的域名（需明确指定，不能为通配符*）
-        config.setAllowedOriginPatterns(List.of("http://localhost:5173"));
-        // 允许的 HTTP 方法
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS","PATCH"));
-        // 允许的请求头（按需设置）
-        config.setAllowedHeaders(List.of("*"));
-        config.setExposedHeaders(List.of("X-XSRF-TOKEN")); // 重要！允许前端读取 Token
-        // 允许携带凭证（如 Cookie、Token）
+        config.setAllowedOriginPatterns(List.of(
+                "http://localhost:5173",
+                "http://localhost:3000",
+                "${CORS_ALLOWED_ORIGINS:http://localhost:*}"
+        ));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With"));
+        config.setExposedHeaders(List.of("Authorization"));
         config.setAllowCredentials(true);
-        // 预检请求缓存时间（秒）
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", config); // 应用到所有路径
+        source.registerCorsConfiguration("/**", config);
         return source;
     }
     @Bean

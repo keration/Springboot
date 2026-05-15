@@ -7,6 +7,7 @@ import org.example.reading_online.model.dto.login.response.LoginResponse;
 import org.example.reading_online.model.pojo.User;
 import org.example.reading_online.security.config.CustomUserDetails;
 import org.example.reading_online.utils.JwtUtils;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -17,15 +18,16 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Slf4j
 @RestController
+@RequestMapping("/api/auth")
 public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
@@ -35,7 +37,7 @@ public class AuthController {
         this.jwtUtils = jwtUtils;
     }
 
-    @PostMapping("/auth/login")
+    @PostMapping("/login")
     public ResponseEntity<ResponseDTO<LoginResponse>> login(
             @Validated @RequestBody LoginRequest request) {
         try {
@@ -49,8 +51,7 @@ public class AuthController {
                     .map(GrantedAuthority::getAuthority)
                     .collect(Collectors.toList());
 
-            Instant expiration = Instant.ofEpochSecond(jwtUtils.getExpiration());
-            long expiresAt = expiration.getEpochSecond();
+            long expiresAt = System.currentTimeMillis() + jwtUtils.getExpiration();
 
             return ResponseEntity.ok(ResponseDTO.success(
                     "登录成功",
@@ -67,10 +68,10 @@ public class AuthController {
                     )
             ));
         } catch (AuthenticationException e) {
-            // 统一异常处理
             String message = e instanceof BadCredentialsException
                     ? "用户名或密码错误" : "登录失败";
-            return ResponseEntity.status(401).body(ResponseDTO.error(401, message));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ResponseDTO.error(HttpStatus.UNAUTHORIZED.value(), message));
         }
     }
 }
